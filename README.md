@@ -114,9 +114,9 @@ node scripts/gates.mjs     # termina com: P1 web/src/api/exemplo-p1.ts
 git apply -R gates/exemplos/P1-endereco-fixo.patch
 ```
 
-Os outros são `P2-prisma-fora-do-repositorio.patch`, que acusa `P2 api/src/jobs/exemplo-p2.ts`, e `P3-documento-que-mente.patch`, que acusa `P3 docs/exemplo-p3.md`.
+Os outros são `P2-prisma-fora-do-repositorio.patch` e `P2-prisma-por-createrequire.patch`, que acusam P2 no arquivo que criam em `api/src/jobs/`, e `P3-documento-que-mente.patch`, que acusa `P3 docs/exemplo-p3.md`.
 
-`node scripts/testar-gates.mjs` faz isso com os três e com 142 outras formas de violar G1 a G10, em cópias temporárias, sem tocar na sua pasta. O kit do enunciado roda com `bash kit-gates/verificar.sh . "node scripts/gates.mjs"`.
+`node scripts/testar-gates.mjs` faz isso com todos os exemplos e com 161 outras formas de violar G1 a G10, em cópias temporárias, sem tocar na sua pasta. O kit do enunciado roda com `bash kit-gates/verificar.sh . "node scripts/gates.mjs"`.
 
 ## Decisões
 

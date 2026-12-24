@@ -25,3 +25,21 @@ Erros reais de agentes neste repositório e a mudança no harness que impede a r
 - **Data e agente:** 2026-12-24, Claude Code.
 - **O que aconteceu:** para tirar o `lodash`, o agente rodou o `npm uninstall` com uma versão do npm diferente da que gerou o lockfile. Além da remoção, dezenas de marcas `peer` mudaram em `api/package-lock.json`. Nada quebrou, mas o diff misturou ruído com a mudança.
 - **Mudança:** a subida instala com `npm ci`, que não toca no lockfile (commit `83c07a8`), e o `AGENTS.md` manda conferir o diff do lockfile ao trocar dependência (commit `0048cfc`).
+
+## 5. Derrubada que dependia de um arquivo apagável
+
+- **Data e agente:** 2026-12-24, Claude Code. Encontrado numa avaliação do próprio trabalho.
+- **O que aconteceu:** os scripts guardavam os PIDs só em `var/estado.json`. Com o ambiente no ar, um `git clean -fdx` apagava o arquivo, a derrubada dizia que nada estava rodando e a subida seguinte ligava um segundo worker ao lado do antigo.
+- **Mudança:** cada processo leva na linha de comando a marca da cópia que o iniciou, e os scripts procuram a marca no sistema, não num arquivo (commit `1664904`).
+
+## 6. Comando que só funcionava no Linux
+
+- **Data e agente:** 2026-12-24, Claude Code. Encontrado por outro agente, em outra worktree.
+- **O que aconteceu:** o agente pediu duas colunas ao `ps` numa opção só. O Linux aceita, mas os sistemas da família BSD, como o macOS, leem o resto como título e devolvem uma coluna. Nesse caso a subida terminaria com erro e a derrubada não acharia nada. O agente tinha anotado que o macOS não fora testado, mas não procurou o que poderia falhar lá.
+- **Mudança:** uma opção por coluna, com o motivo ao lado do código em `scripts/lib/ambiente.mjs` (commit `1664904`). A correção foi conferida com um `ps` simulado, não num Mac.
+
+## 7. Regra aprovada por outra regra
+
+- **Data e agente:** 2026-12-24, Claude Code. Encontrado numa avaliação do próprio trabalho.
+- **O que aconteceu:** `createRequire`, `import.meta.glob` e `getBuiltinModule` passavam pela G4, pela G5 e pela G8. Os testes reprovavam mesmo assim, porque o arquivo plantado não era usado e caía na G10. Num arquivo em uso, os gates ficariam verdes.
+- **Mudança:** `gates/regra-carregamento.mjs` e `gates/regra-env.mjs` cobrem esses casos, e as formas entraram em `gates/variantes.mjs`, onde cada uma precisa reprovar pela regra certa (commit `d1cfce1`).
