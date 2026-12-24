@@ -1,0 +1,46 @@
+# Harness do Balcão
+
+## Isolamento entre cópias
+
+O caminho da pasta identifica a cópia. `scripts/lib/ambiente.mjs` tira dele:
+
+- **o projeto do Docker Compose**, `balcao-<pasta>-<hash>`, com um Postgres e um volume por cópia;
+- **o ponto de partida das portas**, um bloco de três livres a partir da 20000: API, front e banco. O bloco escolhido fica em `var/estado.json` e se repete nas próximas subidas, a não ser que outro programa tome uma das portas.
+
+A subida gera `.env`, `api/.env` e `web/.env` e também passa os valores no ambiente dos processos, porque uma variável exportada no terminal venceria o arquivo. Para usar a IA real, troque `AI_MODE` e `OPENAI_API_KEY` em `api/.env`: são os dois valores que a subida preserva.
+
+API, worker e front rodam em grupos de processo próprios. Antes de encerrar um grupo, os scripts conferem se ele tem um processo desta pasta, já que o sistema pode reaproveitar um PID.
+
+Derrube a cópia antes de apagar a pasta dela. Depois de apagada, os processos e o banco continuam no ar.
+
+## Gates
+
+`scripts/gates.mjs` roda tudo em paralelo e termina com uma linha `<regra> <arquivo>` por violação. Ferramenta que quebra conta como reprovação.
+
+| Regra | Ferramenta | Onde |
+|---|---|---|
+| G1 | TypeScript | `api/tsconfig.json`, `api/tsconfig.config.json`, `web/tsconfig.json` |
+| G2 | ESLint, com `noInlineConfig` | `gates/eslint.config.mjs` |
+| G3 | Vitest, sem `.env` | `api/vitest.config.mts` |
+| G4, G6, G7, G8, G9, P2 | dependency-cruiser | `gates/dependencias.cjs` |
+| G5 | regra de ESLint do projeto | `gates/regra-env.mjs` |
+| G10 | knip | `api/knip.json`, `web/knip.json` |
+| P1 | regra de ESLint do projeto | `gates/regra-endereco.mjs` |
+| P3 | script do projeto | `gates/documentacao.mjs` |
+
+Três ajustes que não se deve desfazer:
+
+- `tsPreCompilationDeps`: sem ele, o dependency-cruiser ignora imports só de tipo, e G6 e G8 deixam passar.
+- `includeEntryExports` e as entradas declaradas uma a uma: com o padrão do knip, um arquivo chamado index sem uso em `api/src/` passa.
+- `no-warning-comments`: o knip pula exports marcados como públicos em comentário, então a marca reprova como G10.
+
+## Hook de commit
+
+`.githooks/pre-commit` chama `scripts/gates-do-commit.mjs`, que copia o índice do Git para uma pasta temporária e roda os gates lá. O que conta é o que vai entrar no commit, não o que está aberto no editor. A subida ativa o hook com `core.hooksPath`.
+
+## Criar ou mudar uma regra
+
+1. Escreva a regra em `gates/` e dê a ela um ID e uma dica de correção em `scripts/gates.mjs`.
+2. Acrescente um exemplo de violação em `gates/exemplos/`, no formato de patch que cria um arquivo novo. O nome começa pelo ID.
+3. Rode `node scripts/testar-gates.mjs`. Ele planta os exemplos e as formas de `gates/variantes.mjs` em cópias temporárias e avisa se alguma escapar.
+4. Rode também o kit do enunciado, com o `git status` limpo: `bash kit-gates/verificar.sh . "node scripts/gates.mjs"`.

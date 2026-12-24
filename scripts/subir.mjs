@@ -35,6 +35,26 @@ async function instalar(pasta) {
   fs.writeFileSync(arquivo, marca)
 }
 
+// Caminho relativo: cada worktree usa o .githooks da própria branch.
+async function ativarHook() {
+  const atual = async () => {
+    try {
+      return (await executar('git', ['config', '--local', 'core.hooksPath'])).trim()
+    } catch {
+      return ''
+    }
+  }
+  // As worktrees dividem o mesmo .git/config, que pode estar travado por outra subida.
+  for (let i = 0; i < 20 && (await atual()) !== '.githooks'; i++) {
+    try {
+      await executar('git', ['config', '--local', 'core.hooksPath', '.githooks'])
+    } catch {
+      await esperar(100)
+    }
+  }
+  if ((await atual()) !== '.githooks') throw new ErroDeAmbiente('Não foi possível ativar o hook de commit. Esta pasta é um clone do Git?')
+}
+
 function escreverEnv(arquivo, valores) {
   const linhas = Object.entries(valores).map(([chave, valor]) => `${chave}=${valor}`)
   fs.writeFileSync(arquivo, `# Gerado por scripts/subir.mjs para esta cópia.\n${linhas.join('\n')}\n`)
@@ -116,6 +136,8 @@ await terminar(() =>
     const parados = await pararProcessos(anterior?.processos)
     if (parados.length) passo(`reiniciando ${parados.join(', ')}`)
     await Promise.all([instalar(raiz), instalar(api), instalar(web)])
+
+    await ativarHook()
 
     passo('banco')
     const { portas, banco, envApi, envWeb } = await subirBanco(anterior?.portas)

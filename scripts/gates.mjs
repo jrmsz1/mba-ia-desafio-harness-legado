@@ -3,6 +3,7 @@ import { spawn } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { conferirDocumentacao } from '../gates/documentacao.mjs'
 
 const raiz = path.resolve(import.meta.dirname, '..')
 const temporaria = fs.mkdtempSync(path.join(os.tmpdir(), 'balcao-gates-'))
@@ -18,6 +19,9 @@ const REGRAS = {
   G8: ['web/ não importa nada de api/', 'Declare no front o tipo do que a API responde, em web/src/api/.'],
   G9: ['Nenhum import circular', 'Mova o que os dois lados usam para um terceiro módulo, em geral domain/.'],
   G10: ['Nada sem uso: arquivo, export ou dependência', 'Apague, ou tire o export do que só o próprio arquivo usa.'],
+  P1: ['Nenhum endereço ou caminho fixo fora de config/', 'Cada cópia tem as suas portas e pastas: leia de api/src/config/env.ts ou web/src/config/env.ts.'],
+  P2: ['@prisma/client só em repositories/', 'Crie o método no repositório e chame-o por um serviço.'],
+  P3: ['AGENTS.md e docs/ só citam o que existe', 'Corrija o caminho, o comando ou o hash. AGENTS.md tem no máximo 60 linhas; o detalhe vai para docs/.'],
 }
 
 const violacoes = []
@@ -46,12 +50,14 @@ async function tipos(projeto) {
   if (codigo !== 0 && !achados.length) throw new Error(saida + erros)
 }
 
+const REGRA_DO_LINT = { 'balcao/env': 'G5', 'balcao/endereco': 'P1', 'no-warning-comments': 'G10' }
+
 async function lint() {
   const { codigo, saida, erros } = await rodar(ferramenta('eslint/bin/eslint.js'), ['-c', 'gates/eslint.config.mjs', '--format', 'json', 'api', 'web'])
   if (codigo > 1 || !saida) throw new Error(erros || saida)
   for (const { filePath, messages } of JSON.parse(saida)) {
     for (const m of messages) {
-      const regra = m.ruleId === 'balcao/env' ? 'G5' : m.ruleId === 'no-warning-comments' ? 'G10' : 'G2'
+      const regra = REGRA_DO_LINT[m.ruleId] ?? 'G2'
       violar(regra, relativo(filePath), `${m.line ?? 0}:${m.column ?? 0} ${m.message}${m.ruleId ? ` (${m.ruleId})` : ''}`)
     }
   }
@@ -129,12 +135,13 @@ const VERIFICACOES = [
   ['G1', 'tipos da API', () => tipos('api/tsconfig.json')],
   ['G1', 'tipos das configurações de teste da API', () => tipos('api/tsconfig.config.json')],
   ['G1', 'tipos do front', () => tipos('web/tsconfig.json')],
-  ['G2', 'lint e leitura de ambiente (G2, G5)', lint],
+  ['G2', 'lint, ambiente e endereços (G2, G5, P1)', lint],
   ['G3', 'testes unitários da API (G3)', testes],
-  ['G9', 'dependências da API (G4, G6, G7, G9)', () => dependencias('api')],
+  ['G9', 'dependências da API (G4, G6, G7, G9, P2)', () => dependencias('api')],
   ['G9', 'dependências do front (G8, G9)', () => dependencias('web')],
   ['G10', 'sem uso na API (G10)', () => semUso('api')],
   ['G10', 'sem uso no front (G10)', () => semUso('web')],
+  ['P3', 'documentação dos agentes (P3)', async () => conferirDocumentacao(raiz, (arquivo, detalhe) => violar('P3', arquivo, detalhe))],
 ]
 
 for (const pasta of ['.', 'api', 'web']) {

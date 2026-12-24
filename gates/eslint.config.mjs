@@ -1,6 +1,7 @@
 import js from '@eslint/js'
 import { defineConfig } from 'eslint/config'
 import ts from 'typescript-eslint'
+import regraEndereco from './regra-endereco.mjs'
 import regraEnv from './regra-env.mjs'
 
 const codigo = (pasta) => `${pasta}/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}`
@@ -12,7 +13,7 @@ export default defineConfig(
     extends: [js.configs.recommended, ts.configs.recommended],
     // Comentário de supressão não desliga nada e ainda vira aviso, que reprova a G2.
     linterOptions: { noInlineConfig: true },
-    plugins: { balcao: { rules: { env: regraEnv } } },
+    plugins: { balcao: { rules: { env: regraEnv, endereco: regraEndereco } } },
     rules: {
       // O TypeScript já confere nomes não definidos.
       'no-undef': 'off',
@@ -29,4 +30,9 @@ export default defineConfig(
   },
   { files: [codigo('api/src')], ignores: ['api/src/config/**'], rules: { 'balcao/env': ['error', 'api'] } },
   { files: [codigo('web/src')], ignores: ['web/src/config/**'], rules: { 'balcao/env': ['error', 'web'] } },
+  {
+    files: [codigo('api/src'), codigo('web/src')],
+    ignores: ['api/src/config/**', 'web/src/config/**'],
+    rules: { 'balcao/endereco': 'error' },
+  },
 )

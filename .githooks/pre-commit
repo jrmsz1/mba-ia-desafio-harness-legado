@@ -1,0 +1,3 @@
+#!/bin/sh
+# Ativado por scripts/subir.mjs. Roda todos os gates, entre eles tipos (G1) e lint (G2).
+exec node scripts/gates-do-commit.mjs

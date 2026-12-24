@@ -1,4 +1,5 @@
-// G4, G6, G7, G8 e G9. tsPreCompilationDeps faz contar também os imports só de tipo.
+// G4, G6, G7, G8, G9 e P2. tsPreCompilationDeps faz contar também os imports só de tipo.
+const PRISMA = '@prisma/client|\\.prisma/client'
 const pacote = (nomes) => `(^|node_modules/)(@types/)?(${nomes})(/|$)`
 
 module.exports = {
@@ -7,7 +8,7 @@ module.exports = {
       name: 'G4',
       severity: 'error',
       from: { path: '^api/src/http/' },
-      to: { path: ['^api/src/repositories/', pacote('@prisma/client|\\.prisma/client')] },
+      to: { path: ['^api/src/repositories/', pacote(PRISMA)] },
     },
     {
       name: 'G6',
@@ -27,6 +28,12 @@ module.exports = {
       from: { path: '^web/' },
       // A segunda forma é a do import que não resolve, citado como está escrito.
       to: { path: ['^api/', '^(\\.\\./)+api/(src|prisma|test)/'] },
+    },
+    {
+      name: 'P2',
+      severity: 'error',
+      from: { path: '^api/src/', pathNot: '^api/src/repositories/' },
+      to: { path: pacote(PRISMA) },
     },
     { name: 'G9', severity: 'error', from: { path: '^(api|web)/src/' }, to: { circular: true } },
   ],
