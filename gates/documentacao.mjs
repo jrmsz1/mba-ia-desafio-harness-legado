@@ -28,7 +28,7 @@ export function conferirDocumentacao(raiz, violar) {
         if (!alvo || !existe(path.join(onde.pasta, alvo))) return `${alvo} não existe`
       } else if (programa === 'npm') {
         const script = args[0] === 'run' ? args[1] : args[0]
-        if (script === 'ci') continue
+        if (['ci', 'install', 'uninstall'].includes(script)) continue
         const pacote = path.join(onde.pasta, 'package.json')
         if (!existe(pacote) || !JSON.parse(ler(pacote)).scripts?.[script]) return `não há script "${script}" em ${pacote}`
       } else if (!['git', 'docker'].includes(programa)) return `programa não previsto: ${programa}`
