@@ -23,10 +23,13 @@ Derrube a cópia antes de apagar a pasta dela. Depois de apagada, os processos e
 | G2 | ESLint, com `noInlineConfig` | `gates/eslint.config.mjs` |
 | G3 | Vitest, sem `.env` | `api/vitest.config.mts` |
 | G4, G6, G7, G8, G9, P2 | dependency-cruiser | `gates/dependencias.cjs` |
+| G4, G5, G6, G7, G8, P2, por `createRequire` ou `import.meta.glob` | regra de ESLint do projeto | `gates/regra-carregamento.mjs` |
 | G5 | regra de ESLint do projeto | `gates/regra-env.mjs` |
 | G10 | knip | `api/knip.json`, `web/knip.json` |
 | P1 | regra de ESLint do projeto | `gates/regra-endereco.mjs` |
 | P3 | script do projeto | `gates/documentacao.mjs` |
+
+O dependency-cruiser não segue `createRequire` nem `import.meta.glob`. A regra de carregamento lê esses casos e aplica a mesma tabela de `gates/dependencias.cjs`: camada nova entra só lá. Se o que é carregado não está em texto fixo na própria chamada, o arquivo reprova pela primeira regra da tabela que vale para ele (G4 em `api/src/http/`, G6 em `api/src/services/`, G8 em `web/`), porque não há como provar que respeita a camada. `process.getBuiltinModule` segue a mesma política, sempre como G5.
 
 Três ajustes que não se deve desfazer:
 
