@@ -60,12 +60,13 @@ async function lint() {
 async function testes() {
   const pasta = path.join(raiz, 'api')
   const relatorio = path.join(temporaria, 'vitest.json')
-  const env = { ...process.env }
+  const env = { ...process.env, NO_COLOR: '1' }
+  delete env.FORCE_COLOR
   // Unitário que depende do ambiente da máquina passa aqui e quebra na do próximo.
   for (const nome of ['DATABASE_URL', 'AI_MODE', 'OPENAI_API_KEY', 'UPLOAD_DIR', 'WEB_ORIGIN', 'JWT_SECRET', 'PORT']) delete env[nome]
   const { codigo, saida, erros } = await rodar(
     path.join(pasta, 'node_modules/vitest/vitest.mjs'),
-    ['run', '--allowOnly=false', '--reporter=json', `--outputFile=${relatorio}`],
+    ['run', '--allowOnly=false', '--reporter=default', '--reporter=json', `--outputFile.json=${relatorio}`],
     { cwd: pasta, env },
   )
   if (!fs.existsSync(relatorio)) throw new Error(erros || saida)
@@ -77,7 +78,7 @@ async function testes() {
     for (const t of quebrados) violar('G3', relativo(name), `${t.fullName}: ${(t.failureMessages[0] ?? '').split('\n')[0]}`)
     if (!quebrados.length) violar('G3', relativo(name), (message ?? '').split('\n')[0])
   }
-  // Erro fora de um teste, como promessa rejeitada sem await, reprova a execução mas não entra no JSON.
+  // Erro fora de um teste, como promessa rejeitada sem await, reprova a execução mas só aparece no reporter padrão.
   const soltos = [...new Set([...`${saida}${erros}`.matchAll(/originated in "([^"]+)" test file/g)].map((m) => m[1]))]
   for (const arquivo of soltos) violar('G3', relativo(arquivo, pasta), 'erro não tratado durante os testes')
   if (codigo !== 0 && !falhas.length && !soltos.length) throw new Error(erros || saida)
