@@ -30,7 +30,7 @@ async function instalar(pasta) {
   const marca = createHash('sha256').update(lock).update(`${process.versions.modules} ${process.platform} ${process.arch}`).digest('hex')
   const arquivo = path.join(pasta, 'node_modules', '.balcao-instalado')
   if (fs.existsSync(arquivo) && fs.readFileSync(arquivo, 'utf8') === marca) return
-  passo(`instalando dependências de ${path.relative(raiz, pasta)}/`)
+  passo(`instalando dependências de ${path.relative(raiz, pasta) || 'gates'}`)
   await executar('npm', ['ci', '--include=dev', '--no-audit', '--no-fund'], { cwd: pasta })
   fs.writeFileSync(arquivo, marca)
 }
@@ -115,7 +115,7 @@ await terminar(() =>
     const anterior = lerEstado()
     const parados = await pararProcessos(anterior?.processos)
     if (parados.length) passo(`reiniciando ${parados.join(', ')}`)
-    await Promise.all([instalar(api), instalar(web)])
+    await Promise.all([instalar(raiz), instalar(api), instalar(web)])
 
     passo('banco')
     const { portas, banco, envApi, envWeb } = await subirBanco(anterior?.portas)
