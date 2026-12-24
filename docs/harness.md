@@ -9,7 +9,7 @@ O caminho da pasta identifica a cópia. `scripts/lib/ambiente.mjs` tira dele:
 
 A subida gera `.env`, `api/.env` e `web/.env` e também passa os valores no ambiente dos processos, porque uma variável exportada no terminal venceria o arquivo. Para usar a IA real, troque `AI_MODE` e `OPENAI_API_KEY` em `api/.env`: são os dois valores que a subida preserva.
 
-API, worker e front rodam em grupos de processo próprios. Antes de encerrar um grupo, os scripts conferem se ele tem um processo desta pasta, já que o sistema pode reaproveitar um PID.
+API, worker e front rodam em grupos de processo próprios, com `--balcao-subida=<projeto>:<serviço>` no fim da linha de comando. É por essa marca que a subida e a derrubada acham o que encerrar, mesmo sem a pasta `var/` (um `git clean -fdx` a apaga). O que não tem a marca desta cópia fica no ar, como um front que alguém abriu à mão.
 
 Derrube a cópia antes de apagar a pasta dela. Depois de apagada, os processos e o banco continuam no ar.
 

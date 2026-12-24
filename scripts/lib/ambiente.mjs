@@ -115,42 +115,49 @@ export function executar(comando, args, { cwd = raiz, env = process.env } = {}) 
 
 export const compose = (...args) => executar('docker', ['compose', '-p', projeto, ...args])
 
+// Vai no fim da linha de comando de cada serviço e diz qual cópia o iniciou. O serviço ignora o argumento.
+const marca = (nome) => `--balcao-subida=${projeto}:${nome}`
+
 // Cada serviço lidera o próprio grupo, então encerrar o grupo leva junto os filhos do tsx e do vite.
 export function iniciar(nome, args, { cwd, env }) {
   const log = fs.openSync(path.join(pastaLogs, `${nome}.log`), 'w')
-  const filho = spawn(process.execPath, args, { cwd, env, detached: true, stdio: ['ignore', log, log] })
+  const filho = spawn(process.execPath, [...args, marca(nome)], { cwd, env, detached: true, stdio: ['ignore', log, log] })
   fs.closeSync(log)
   filho.unref()
-  return filho.pid
 }
 
-// O PID gravado pode ter sido reaproveitado por outro programa: só é nosso o grupo que tem um processo desta pasta.
-export function grupoDestaCopia(pgid) {
-  const { stdout, status, error } = spawnSync('ps', ['-A', '-ww', '-o', 'pgid=,args='], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+// Pergunta ao sistema, não a um arquivo: var/ pode ter sido apagada, e um PID gravado pode ter sido reaproveitado.
+// Devolve [nome, grupo] de cada serviço no ar. Um -o por coluna: no ps do macOS, "pgid=,args=" é uma coluna só.
+export function servicosNoAr() {
+  const { stdout, status, error } = spawnSync('ps', ['-A', '-ww', '-o', 'pgid=', '-o', 'args='], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
   if (error || status !== 0) throw new ErroDeAmbiente('Não foi possível listar os processos com ps.')
-  return stdout.split('\n').some((linha) => {
-    const [, grupo, args] = linha.match(/^\s*(\d+)\s+(.*)$/) ?? []
-    return Number(grupo) === pgid && args.includes(`${raiz}/`)
-  })
+  const servico = new RegExp(`^\\s*(\\d+)\\s.*/node_modules/.* ${marca('(\\w+)')}\\s*$`)
+  const grupos = new Map()
+  for (const linha of stdout.split('\n')) {
+    const [, grupo, nome] = linha.match(servico) ?? []
+    if (grupo) grupos.set(Number(grupo), nome)
+  }
+  return [...grupos].map(([grupo, nome]) => [nome, grupo])
 }
 
-export async function pararProcessos(processos = {}) {
-  const parados = []
-  for (const [nome, pgid] of Object.entries(processos)) {
-    if (!grupoDestaCopia(pgid)) continue
+const grupoNoAr = (pgid) => servicosNoAr().some(([, grupo]) => grupo === pgid)
+
+export async function pararServicos() {
+  const parados = new Set()
+  for (const [nome, pgid] of servicosNoAr()) {
     for (const sinal of ['SIGTERM', 'SIGKILL']) {
       try {
         process.kill(-pgid, sinal)
       } catch (err) {
         if (err.code !== 'ESRCH') throw err
       }
-      for (let i = 0; i < 50 && grupoDestaCopia(pgid); i++) await esperar(100)
-      if (!grupoDestaCopia(pgid)) break
+      for (let i = 0; i < 50 && grupoNoAr(pgid); i++) await esperar(100)
+      if (!grupoNoAr(pgid)) break
     }
-    if (grupoDestaCopia(pgid)) throw new ErroDeAmbiente(`O processo ${nome} (grupo ${pgid}) não encerrou.`)
-    parados.push(nome)
+    if (grupoNoAr(pgid)) throw new ErroDeAmbiente(`O processo ${nome} (grupo ${pgid}) não encerrou.`)
+    parados.add(nome)
   }
-  return parados
+  return [...parados]
 }
 
 export async function terminar(acao) {

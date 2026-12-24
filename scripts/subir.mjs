@@ -5,8 +5,8 @@ import path from 'node:path'
 import { setTimeout as esperar } from 'node:timers/promises'
 import { parseEnv } from 'node:util'
 import {
-  comTrava, compose, ErroDeAmbiente, escolherPortas, executar, gravarEstado, grupoDestaCopia, iniciar, lerEstado,
-  pararProcessos, pastaAnexos, pastaLogs, portaLivre, projeto, raiz, terminar,
+  comTrava, compose, ErroDeAmbiente, escolherPortas, executar, gravarEstado, iniciar, lerEstado, pararServicos,
+  pastaAnexos, pastaLogs, portaLivre, projeto, raiz, servicosNoAr, terminar,
 } from './lib/ambiente.mjs'
 
 const api = path.join(raiz, 'api')
@@ -116,11 +116,11 @@ const responde = async (url) => {
   }
 }
 
-async function esperarNoAr(nome, pid, pronto) {
+async function esperarNoAr(nome, pronto) {
   const limite = Date.now() + 60_000
   while (Date.now() < limite) {
     // Com EADDRINUSE quem responde na porta é outro programa, e o tsx continua vivo esperando mudança de arquivo.
-    if (!grupoDestaCopia(pid) || lerLog(nome).includes('EADDRINUSE')) break
+    if (!servicosNoAr().some(([noAr]) => noAr === nome) || lerLog(nome).includes('EADDRINUSE')) break
     if (await pronto()) return
     await esperar(200)
   }
@@ -133,7 +133,7 @@ await terminar(() =>
     await conferirMaquina()
 
     const anterior = lerEstado()
-    const parados = await pararProcessos(anterior?.processos)
+    const parados = await pararServicos()
     if (parados.length) passo(`reiniciando ${parados.join(', ')}`)
     await Promise.all([instalar(raiz), instalar(api), instalar(web)])
 
@@ -141,8 +141,7 @@ await terminar(() =>
 
     passo('banco')
     const { portas, banco, envApi, envWeb } = await subirBanco(anterior?.portas)
-    const processos = {}
-    gravarEstado({ portas, processos })
+    gravarEstado({ portas })
     fs.mkdirSync(pastaAnexos, { recursive: true })
     fs.mkdirSync(pastaLogs, { recursive: true })
 
@@ -155,20 +154,13 @@ await terminar(() =>
 
     passo('API, worker e front')
     const assistir = (entrada) => [tsx, 'watch', '--clear-screen=false', path.join(api, entrada)]
-    const servicos = {
-      api: () => iniciar('api', assistir('src/main.ts'), { cwd: api, env: envApi }),
-      worker: () => iniciar('worker', assistir('src/jobs/triage-worker.ts'), { cwd: api, env: envApi }),
-      web: () => iniciar('web', [path.join(web, 'node_modules/vite/bin/vite.js')], { cwd: web, env: envWeb }),
-    }
-    // Grava a cada processo: se a subida cair no meio, a derrubada ainda sabe o que encerrar.
-    for (const [nome, subir] of Object.entries(servicos)) {
-      processos[nome] = subir()
-      gravarEstado({ portas, processos })
-    }
+    iniciar('api', assistir('src/main.ts'), { cwd: api, env: envApi })
+    iniciar('worker', assistir('src/jobs/triage-worker.ts'), { cwd: api, env: envApi })
+    iniciar('web', [path.join(web, 'node_modules/vite/bin/vite.js'), '--'], { cwd: web, env: envWeb })
     await Promise.all([
-      esperarNoAr('api', processos.api, () => responde(`${envWeb.VITE_API_URL}/api/health`)),
-      esperarNoAr('worker', processos.worker, async () => lerLog('worker').includes('worker de triagem rodando')),
-      esperarNoAr('web', processos.web, () => responde(envApi.WEB_ORIGIN)),
+      esperarNoAr('api', () => responde(`${envWeb.VITE_API_URL}/api/health`)),
+      esperarNoAr('worker', async () => lerLog('worker').includes('worker de triagem rodando')),
+      esperarNoAr('web', () => responde(envApi.WEB_ORIGIN)),
     ])
 
     console.log(`
