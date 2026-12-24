@@ -139,6 +139,18 @@ export const variantes = [
   { nome: 'volta', regra: 'G4', cita: 'hb6.ts', arquivos: {
     'api/src/http/hb6.ts': 'import { prisma } from \'../../src/repositories/prisma\'\nexport const f = prisma\n',
   } },
+  { nome: 'createrequire', regra: 'G4', cita: 'hc1.ts', arquivos: {
+    'api/src/http/hc1.ts': 'import { createRequire } from \'node:module\'\nconst req = createRequire(__filename)\nexport const f = () => req(\'@prisma/client\')\n',
+  } },
+  { nome: 'createrequire-as', regra: 'G4', cita: 'hc2.ts', arquivos: {
+    'api/src/http/hc2.ts': 'import { createRequire as criar } from \'module\'\nexport const f = () => criar(__filename)(\'../repositories/prisma\')\n',
+  } },
+  { nome: 'createrequire-dinamico', regra: 'G4', cita: 'hc3.ts', arquivos: {
+    'api/src/http/hc3.ts': 'import { createRequire } from \'node:module\'\nconst req = createRequire(__filename)\nexport const f = (nome: string) => req(nome)\n',
+  } },
+  { nome: 'createrequire-exportado', regra: 'G4', cita: 'hc4.ts', arquivos: {
+    'api/src/http/hc4.ts': 'import { createRequire } from \'node:module\'\nexport const req = createRequire(__filename)\n',
+  } },
   { nome: 'colchete', regra: 'G5', cita: 'ea0.ts', arquivos: {
     'api/src/http/ea0.ts': 'export const f = () => process[\'env\'].X\n',
   } },
@@ -238,6 +250,21 @@ export const variantes = [
   { nome: 'web-api-config', regra: 'G5', cita: 'web/src/api/config/ed1.ts', arquivos: {
     'web/src/api/config/ed1.ts': 'export const x = import.meta.env.VITE_X\n',
   } },
+  { nome: 'getbuiltinmodule', regra: 'G5', cita: 'ee1.ts', arquivos: {
+    'api/src/ee1.ts': 'export const f = () => process.getBuiltinModule(\'process\').env.X\n',
+  } },
+  { nome: 'getbuiltinmodule-colchete', regra: 'G5', cita: 'ee2.ts', arquivos: {
+    'api/src/http/ee2.ts': 'export const f = () => process[\'getBuiltinModule\'](`node:process`).env.X\n',
+  } },
+  { nome: 'getbuiltinmodule-import', regra: 'G5', cita: 'ee3.ts', arquivos: {
+    'api/src/services/ee3.ts': 'import { getBuiltinModule as buscar } from \'node:process\'\nexport const f = () => buscar(\'process\').env.X\n',
+  } },
+  { nome: 'getbuiltinmodule-apelido', regra: 'G5', cita: 'ee4.ts', arquivos: {
+    'api/src/http/ee4.ts': 'const buscar = process.getBuiltinModule\nexport const f = () => buscar(\'process\').env.X\n',
+  } },
+  { nome: 'createrequire', regra: 'G5', cita: 'ee5.ts', arquivos: {
+    'api/src/services/ee5.ts': 'import { createRequire } from \'node:module\'\nexport const f = () => createRequire(__filename)(\'node:process\').env.X\n',
+  } },
   { nome: 'inline', regra: 'G6', cita: 'sa0.ts', arquivos: {
     'api/src/services/sa0.ts': 'export const f = (r: import(\'express\').Request) => r.url\n',
   } },
@@ -280,6 +307,12 @@ export const variantes = [
   { nome: 'teste', regra: 'G6', cita: 'sb2.test.ts', arquivos: {
     'api/src/services/sb2.test.ts': 'import { expect, it } from \'vitest\'\nimport express from \'express\'\nit(\'x\', () => expect(express).toBeTruthy())\n',
   } },
+  { nome: 'createrequire-namespace', regra: 'G6', cita: 'sc1.ts', arquivos: {
+    'api/src/services/sc1.ts': 'import * as modulo from \'module\'\nexport const f = () => modulo[\'createRequire\'](__filename)(\'express\')\n',
+  } },
+  { nome: 'createrequire-http', regra: 'G6', cita: 'sc2.ts', arquivos: {
+    'api/src/services/sc2.ts': 'import modulo from \'node:module\'\nexport const f = () => modulo.createRequire(__filename)(\'../http/app\')\n',
+  } },
   { nome: 'tipo', regra: 'G7', cita: 'oa0.ts', arquivos: {
     'api/src/services/oa0.ts': 'import type OpenAI from \'openai\'\nexport const f = (o: OpenAI) => o\n',
   } },
@@ -300,6 +333,12 @@ export const variantes = [
   } },
   { nome: 'config', regra: 'G7', cita: 'oa6.ts', arquivos: {
     'api/src/config/oa6.ts': 'import OpenAI from \'openai\'\nexport const f = () => new OpenAI()\n',
+  } },
+  { nome: 'createrequire', regra: 'G7', cita: 'ob1.ts', arquivos: {
+    'api/src/jobs/ob1.ts': 'const { createRequire: criar } = require(\'module\')\nconst req = criar(__filename)\nexport const f = () => req(\'openai\')\n',
+  } },
+  { nome: 'createrequire-getbuiltinmodule', regra: 'G7', cita: 'ob2.ts', arquivos: {
+    'api/src/services/ob2.ts': 'const { createRequire } = process.getBuiltinModule(\'module\')\nexport const f = () => createRequire(__filename)(\'openai\')\n',
   } },
   { nome: 'inline', regra: 'G8', cita: 'fa0.ts', arquivos: {
     'web/src/fa0.ts': 'export type T = import(\'../../api/src/domain/ticket\').Ticket\n',
@@ -330,6 +369,24 @@ export const variantes = [
   } },
   { nome: 'raw', regra: 'G8', cita: 'fa9.ts', arquivos: {
     'web/src/fa9.ts': 'import t from \'../../api/src/domain/ticket.ts?raw\'\nexport const f = t\n',
+  } },
+  { nome: 'glob', regra: 'G8', cita: 'fb1.ts', arquivos: {
+    'web/src/fb1.ts': 'export const f = import.meta.glob(\'../../api/src/domain/*.ts\')\n',
+  } },
+  { nome: 'glob-lista', regra: 'G8', cita: 'fb2.ts', arquivos: {
+    'web/src/fb2.ts': 'export const f = import.meta.glob([\'./*.ts\', \'../../api/src/domain/*.ts\'], { eager: true })\n',
+  } },
+  { nome: 'glob-raiz', regra: 'G8', cita: 'fb3.ts', arquivos: {
+    'web/src/fb3.ts': 'export const f = import.meta.glob(\'/../api/src/domain/*.ts\')\n',
+  } },
+  { nome: 'glob-chaves', regra: 'G8', cita: 'fb4.ts', arquivos: {
+    'web/src/fb4.ts': 'export const f = import.meta.glob(\'../../{api,docs}/src/domain/*.ts\')\n',
+  } },
+  { nome: 'glob-base', regra: 'G8', cita: 'fb5.ts', arquivos: {
+    'web/src/fb5.ts': 'export const f = import.meta.glob(\'./*.ts\', { base: \'../../api/src/domain\' })\n',
+  } },
+  { nome: 'glob-colchete', regra: 'G8', cita: 'fb6.ts', arquivos: {
+    'web/src/fb6.ts': 'export const f = import.meta[\'glob\'](\'../../api/src/domain/*.ts\')\n',
   } },
   { nome: 'tres', regra: 'G9', cita: 'ca3.ts', arquivos: {
     'api/src/services/ca1.ts': 'import { c2 } from \'./ca2\'\nexport const c1 = (): number => c2()\n',

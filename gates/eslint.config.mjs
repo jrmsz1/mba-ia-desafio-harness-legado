@@ -1,6 +1,7 @@
 import js from '@eslint/js'
 import { defineConfig } from 'eslint/config'
 import ts from 'typescript-eslint'
+import regraCarregamento from './regra-carregamento.mjs'
 import regraEndereco from './regra-endereco.mjs'
 import regraEnv from './regra-env.mjs'
 
@@ -13,8 +14,9 @@ export default defineConfig(
     extends: [js.configs.recommended, ts.configs.recommended],
     // Comentário de supressão não desliga nada e ainda vira aviso, que reprova a G2.
     linterOptions: { noInlineConfig: true },
-    plugins: { balcao: { rules: { env: regraEnv, endereco: regraEndereco } } },
+    plugins: { balcao: { rules: { carregamento: regraCarregamento, env: regraEnv, endereco: regraEndereco } } },
     rules: {
+      'balcao/carregamento': 'error',
       // O TypeScript já confere nomes não definidos.
       'no-undef': 'off',
       '@typescript-eslint/no-explicit-any': 'error',

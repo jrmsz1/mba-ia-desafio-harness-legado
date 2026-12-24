@@ -50,6 +50,7 @@ async function tipos(projeto) {
   if (codigo !== 0 && !achados.length) throw new Error(saida + erros)
 }
 
+// Em balcao/carregamento, o messageId já é o ID da regra violada.
 const REGRA_DO_LINT = { 'balcao/env': 'G5', 'balcao/endereco': 'P1', 'no-warning-comments': 'G10' }
 
 async function lint() {
@@ -57,7 +58,7 @@ async function lint() {
   if (codigo > 1 || !saida) throw new Error(erros || saida)
   for (const { filePath, messages } of JSON.parse(saida)) {
     for (const m of messages) {
-      const regra = REGRA_DO_LINT[m.ruleId] ?? 'G2'
+      const regra = m.ruleId === 'balcao/carregamento' ? m.messageId : (REGRA_DO_LINT[m.ruleId] ?? 'G2')
       violar(regra, relativo(filePath), `${m.line ?? 0}:${m.column ?? 0} ${m.message}${m.ruleId ? ` (${m.ruleId})` : ''}`)
     }
   }
@@ -135,7 +136,7 @@ const VERIFICACOES = [
   ['G1', 'tipos da API', () => tipos('api/tsconfig.json')],
   ['G1', 'tipos das configurações de teste da API', () => tipos('api/tsconfig.config.json')],
   ['G1', 'tipos do front', () => tipos('web/tsconfig.json')],
-  ['G2', 'lint, ambiente e endereços (G2, G5, P1)', lint],
+  ['G2', 'lint, ambiente, endereços e carregamento indireto (G2, G5, P1, G4, G6, G7, G8, P2)', lint],
   ['G3', 'testes unitários da API (G3)', testes],
   ['G9', 'dependências da API (G4, G6, G7, G9, P2)', () => dependencias('api')],
   ['G9', 'dependências do front (G8, G9)', () => dependencias('web')],

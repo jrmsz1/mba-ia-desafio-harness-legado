@@ -1,16 +1,28 @@
 // G5: o ambiente só é lido em config/. A regra acusa process.env e import.meta.env em qualquer grafia:
 // em vez de procurar ".env", só libera o acesso direto a outra propriedade conhecida pelo nome.
-const nomeDaPropriedade = (no) => (no.computed ? (no.property.type === 'Literal' ? String(no.property.value) : null) : no.property.name)
+import { nomeDaPropriedade, semEnvoltorio, textoFixo } from './sintaxe.mjs'
+
+const ehProcess = (texto) => /^(node:)?process$/.test(texto ?? '')
+const ehModuloProcess = (no) => ehProcess(textoFixo(no))
+
+// process.getBuiltinModule('process') devolve o próprio process: só vale a chamada direta que cita outro módulo.
+function buscaLiberada(no) {
+  const { valor, pai } = semEnvoltorio(no)
+  if (pai.type === 'TSTypeQuery' || pai.type === 'UnaryExpression') return true
+  if (pai.type !== 'CallExpression' || pai.callee !== valor) return false
+  const modulo = textoFixo(pai.arguments[0])
+  return modulo !== null && !ehProcess(modulo)
+}
 
 function acessoLiberado(no) {
   const pai = no.parent
   if (pai.type === 'TSTypeQuery' || pai.type === 'UnaryExpression') return true
   if (pai.type !== 'MemberExpression' || pai.object !== no) return false
   const nome = nomeDaPropriedade(pai)
+  if (nome === 'getBuiltinModule') return buscaLiberada(pai)
   return nome !== null && nome !== 'env'
 }
 
-const ehModuloProcess = (no) => no?.type === 'Literal' && /^(node:)?process$/.test(no.value)
 const GLOBAIS = new Set(['globalThis', 'global'])
 
 export default {
@@ -48,9 +60,11 @@ export default {
       ImportDeclaration(no) {
         if (!ehModuloProcess(no.source)) return
         for (const item of no.specifiers) {
-          if (item.type === 'ImportSpecifier' && item.imported.name !== 'default') {
-            if (item.imported.name === 'env') acusar(no)
-          } else conferirUsos(contexto.sourceCode.getDeclaredVariables(item)[0])
+          const [variavel] = contexto.sourceCode.getDeclaredVariables(item)
+          const nome = item.type === 'ImportSpecifier' ? (item.imported.name ?? item.imported.value) : 'default'
+          if (nome === 'env') acusar(no)
+          else if (nome === 'default') conferirUsos(variavel)
+          else if (nome === 'getBuiltinModule' && !variavel.references.every((uso) => buscaLiberada(uso.identifier))) acusar(no)
         }
       },
       'ExportNamedDeclaration, ExportAllDeclaration, ImportExpression, TSExternalModuleReference'(no) {
