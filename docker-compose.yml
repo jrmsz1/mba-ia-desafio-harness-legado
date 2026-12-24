@@ -1,3 +1,4 @@
+# Um Postgres por cópia do repositório. scripts/subir.mjs gera o .env com o projeto e a porta desta cópia.
 services:
   db:
     image: postgres:16
@@ -6,9 +7,15 @@ services:
       POSTGRES_PASSWORD: balcao
       POSTGRES_DB: balcao
     ports:
-      - "5432:5432"
+      - "127.0.0.1:${DB_PORT:?rode node scripts/subir.mjs}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      # Pelo TCP: durante a inicialização o Postgres temporário só atende pelo socket.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "balcao", "-d", "balcao"]
+      interval: 1s
+      timeout: 3s
+      retries: 60
 
 volumes:
   pgdata:
