@@ -30,13 +30,13 @@ Erros reais de agentes neste repositório e a mudança no harness que impede a r
 
 - **Data e agente:** 2026-12-24, Claude Code. Encontrado numa avaliação do próprio trabalho.
 - **O que aconteceu:** os scripts guardavam os PIDs só em `var/estado.json`. Com o ambiente no ar, um `git clean -fdx` apagava o arquivo, a derrubada dizia que nada estava rodando e a subida seguinte ligava um segundo worker ao lado do antigo.
-- **Mudança:** cada processo leva na linha de comando a marca da cópia que o iniciou, e os scripts procuram a marca no sistema, não num arquivo (commit `1664904`).
+- **Mudança:** cada processo leva na linha de comando a marca da cópia que o iniciou, e os scripts procuram a marca no sistema, não num arquivo (commit `1664904`). `node scripts/testar-ambiente.mjs` repete a situação (commit `997760a`).
 
 ## 6. Comando que só funcionava no Linux
 
 - **Data e agente:** 2026-12-24, Claude Code. Encontrado por outro agente, em outra worktree.
 - **O que aconteceu:** o agente pediu duas colunas ao `ps` numa opção só. O Linux aceita, mas os sistemas da família BSD, como o macOS, leem o resto como título e devolvem uma coluna. Nesse caso a subida terminaria com erro e a derrubada não acharia nada. O agente tinha anotado que o macOS não fora testado, mas não procurou o que poderia falhar lá.
-- **Mudança:** uma opção por coluna, com o motivo ao lado do código em `scripts/lib/ambiente.mjs` (commit `1664904`). A correção foi conferida com um `ps` simulado, não num Mac.
+- **Mudança:** uma opção por coluna, com o motivo ao lado do código em `scripts/lib/ambiente.mjs` (commit `1664904`). `node scripts/testar-ambiente.mjs` roda uma das cópias com um `ps` que imita o da família BSD (commit `997760a`). Num Mac de verdade, ainda não foi conferido.
 
 ## 7. Regra aprovada por outra regra
 
