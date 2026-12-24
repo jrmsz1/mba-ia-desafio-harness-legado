@@ -13,6 +13,7 @@ Rode da raiz do repositório.
 | Derrubar e apagar banco e anexos | `node scripts/derrubar.mjs --apagar-dados` |
 | Rodar todos os gates (cerca de 2 s) | `node scripts/gates.mjs` |
 | Testar os próprios gates, depois de mexer em `gates/` | `node scripts/testar-gates.mjs` |
+| Testar a subida e a derrubada, depois de mexer nelas (cerca de 1 min) | `node scripts/testar-ambiente.mjs` |
 
 A subida informa os endereços desta cópia. Cada worktree tem portas, banco, anexos e worker próprios: não fixe porta nem encerre processo que não é seu. API, worker e front recarregam ao salvar; os logs ficam em `var/logs/`.
 
@@ -44,7 +45,7 @@ cd blackbox && npm ci
 API_URL=<API> npm test
 ```
 
-O hook de commit roda os mesmos gates sobre o que está no índice. Para trocar dependência, use a versão do npm que veio com o Node e confira o diff do lockfile.
+O hook de commit roda os mesmos gates sobre o que está no índice. Em `AGENTS.md` e `docs/`, escreva caminhos e comandos completos, a partir da raiz: a P3 confere cada um. Para trocar dependência, use a versão do npm que veio com o Node e confira o diff do lockfile.
 
 ## Onde está o detalhe
 

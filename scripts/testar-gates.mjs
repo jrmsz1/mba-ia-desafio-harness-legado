@@ -1,7 +1,9 @@
-// Testa os próprios gates: planta violações numa cópia temporária e confere se cada uma aparece com regra e arquivo.
+// Testa os próprios gates em cópias temporárias: cada violação precisa aparecer com regra e arquivo, e código legítimo
+// não pode ser acusado.
 import { execFileSync, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
+import { legitimas } from '../gates/legitimas.mjs'
 import { variantes } from '../gates/variantes.mjs'
 import { criarRetrato, raiz } from './lib/retrato.mjs'
 
@@ -21,6 +23,15 @@ const comRetrato = (acao) => {
     return acao(retrato)
   } finally {
     retrato.apagar()
+  }
+}
+
+function plantar({ pasta }, arquivos) {
+  for (const [nome, conteudo] of Object.entries(arquivos)) {
+    const destino = path.join(pasta, nome)
+    if (fs.existsSync(destino)) throw new Error(`O arquivo ${nome} já existe`)
+    fs.mkdirSync(path.dirname(destino), { recursive: true })
+    fs.writeFileSync(destino, conteudo)
   }
 }
 
@@ -54,12 +65,7 @@ for (const arquivo of fs.readdirSync(exemplos).sort()) {
 console.log(`\nG1 a G10, ${variantes.length} formas de escrever os mesmos erros, todas de uma vez:`)
 comRetrato((retrato) => {
   for (const { arquivos = {}, dependencia } of variantes) {
-    for (const [nome, conteudo] of Object.entries(arquivos)) {
-      const destino = path.join(retrato.pasta, nome)
-      if (fs.existsSync(destino)) throw new Error(`Duas variantes usam ${nome}`)
-      fs.mkdirSync(path.dirname(destino), { recursive: true })
-      fs.writeFileSync(destino, conteudo)
-    }
+    plantar(retrato, arquivos)
     if (dependencia) {
       const [pasta, nome, versao] = dependencia
       const pacote = path.join(retrato.pasta, pasta, 'package.json')
@@ -73,5 +79,17 @@ comRetrato((retrato) => {
   if (rodada.linhas.some((l) => l.includes('ferramenta quebrou'))) resultado(false, 'uma ferramenta quebrou com as variantes')
 })
 
-console.log(falhas ? `\n${falhas} violações escaparam.` : '\nTodas as violações foram barradas.')
+console.log(`\n${Object.keys(legitimas).length} arquivos legítimos, que não podem reprovar:`)
+comRetrato((retrato) => {
+  plantar(retrato, legitimas)
+  const { linhas } = rodarGates(retrato)
+  for (const linha of linhas.filter((l) => l && !l.startsWith('G10 '))) {
+    falhas++
+    console.log(`ACUSADO À TOA ${linha}`)
+  }
+  // Se nem a G10 os citou, eles não foram analisados e o teste não prova nada.
+  if (linhas.filter((l) => l.startsWith('G10 ')).length < Object.keys(legitimas).length - 1) resultado(false, 'os arquivos legítimos não foram analisados')
+})
+
+console.log(falhas ? `\n${falhas} problemas nos gates.` : '\nTodas as violações foram barradas e nada legítimo foi acusado.')
 process.exitCode = falhas ? 1 : 0

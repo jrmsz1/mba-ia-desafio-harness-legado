@@ -11,6 +11,8 @@ A subida gera `.env`, `api/.env` e `web/.env` e também passa os valores no ambi
 
 API, worker e front rodam em grupos de processo próprios, com `--balcao-subida=<projeto>:<serviço>` no fim da linha de comando. É por essa marca que a subida e a derrubada acham o que encerrar, mesmo sem a pasta `var/` (um `git clean -fdx` a apaga). O que não tem a marca desta cópia fica no ar, como um front que alguém abriu à mão.
 
+`node scripts/testar-ambiente.mjs` confere tudo isso em duas cópias temporárias, uma delas com um `ps` que se comporta como o do macOS. Rode depois de mexer em `scripts/subir.mjs`, `scripts/derrubar.mjs` ou `scripts/lib/ambiente.mjs`.
+
 Derrube a cópia antes de apagar a pasta dela. Depois de apagada, os processos e o banco continuam no ar.
 
 ## Gates
@@ -45,5 +47,5 @@ Três ajustes que não se deve desfazer:
 
 1. Escreva a regra em `gates/` e dê a ela um ID e uma dica de correção em `scripts/gates.mjs`.
 2. Acrescente um exemplo de violação em `gates/exemplos/`, no formato de patch que cria um arquivo novo. O nome começa pelo ID.
-3. Rode `node scripts/testar-gates.mjs`. Ele planta os exemplos e as formas de `gates/variantes.mjs` em cópias temporárias e avisa se alguma escapar.
+3. Rode `node scripts/testar-gates.mjs`. Ele planta os exemplos e as formas de `gates/variantes.mjs` em cópias temporárias e avisa se alguma escapar. Também planta `gates/legitimas.mjs`, código correto que não pode reprovar: acrescente ali o que a regra nova deve deixar passar.
 4. Rode também o kit do enunciado, com o `git status` limpo: `bash kit-gates/verificar.sh . "node scripts/gates.mjs"`.

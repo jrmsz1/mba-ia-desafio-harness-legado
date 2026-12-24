@@ -116,7 +116,7 @@ git apply -R gates/exemplos/P1-endereco-fixo.patch
 
 Os outros são `P2-prisma-fora-do-repositorio.patch` e `P2-prisma-por-createrequire.patch`, que acusam P2 no arquivo que criam em `api/src/jobs/`, e `P3-documento-que-mente.patch`, que acusa `P3 docs/exemplo-p3.md`.
 
-`node scripts/testar-gates.mjs` faz isso com todos os exemplos e com 161 outras formas de violar G1 a G10, em cópias temporárias, sem tocar na sua pasta. O kit do enunciado roda com `bash kit-gates/verificar.sh . "node scripts/gates.mjs"`.
+`node scripts/testar-gates.mjs` faz isso com todos os exemplos e com 161 outras formas de violar G1 a G10, em cópias temporárias, sem tocar na sua pasta. Ele confere também que código legítimo não é acusado. `node scripts/testar-ambiente.mjs` testa a subida e a derrubada com duas cópias temporárias. O kit do enunciado roda com `bash kit-gates/verificar.sh . "node scripts/gates.mjs"`.
 
 ## Decisões
 
