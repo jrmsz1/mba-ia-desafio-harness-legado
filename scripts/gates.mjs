@@ -77,7 +77,10 @@ async function testes() {
     for (const t of quebrados) violar('G3', relativo(name), `${t.fullName}: ${(t.failureMessages[0] ?? '').split('\n')[0]}`)
     if (!quebrados.length) violar('G3', relativo(name), (message ?? '').split('\n')[0])
   }
-  if (codigo !== 0 && !falhas.length) throw new Error(erros || saida)
+  // Erro fora de um teste, como promessa rejeitada sem await, reprova a execução mas não entra no JSON.
+  const soltos = [...new Set([...`${saida}${erros}`.matchAll(/originated in "([^"]+)" test file/g)].map((m) => m[1]))]
+  for (const arquivo of soltos) violar('G3', relativo(arquivo, pasta), 'erro não tratado durante os testes')
+  if (codigo !== 0 && !falhas.length && !soltos.length) throw new Error(erros || saida)
 }
 
 async function dependencias(pasta) {
@@ -100,6 +103,7 @@ async function semUso(pasta) {
   ])
   if (codigo > 1 || !saida) throw new Error(erros || saida)
   const { issues, suppressed = [] } = JSON.parse(saida)
+  tiposDoNodeSemUso(pasta)
   const rotulos = { files: 'arquivo', dependencies: 'dependência', devDependencies: 'dependência', exports: 'export', types: 'tipo exportado', nsExports: 'export', nsTypes: 'tipo exportado' }
   for (const item of [...issues, ...suppressed]) {
     for (const [chave, rotulo] of Object.entries(rotulos)) {
@@ -107,6 +111,16 @@ async function semUso(pasta) {
         violar('G10', `${pasta}/${item.file}`, `${line ? `${line} ` : ''}${rotulo} sem uso: ${name}`, rotulo === 'dependência' ? name : '')
       }
     }
+  }
+}
+
+// O knip nunca acusa @types/node. Quando o tsconfig limita "types" e não o cita, ele não tem como ser usado.
+function tiposDoNodeSemUso(pasta) {
+  const ler = (arquivo) => JSON.parse(fs.readFileSync(path.join(raiz, pasta, arquivo), 'utf8'))
+  const { dependencies, devDependencies } = ler('package.json')
+  const { types } = ler('tsconfig.json').compilerOptions
+  if (types && !types.includes('node') && { ...dependencies, ...devDependencies }['@types/node']) {
+    violar('G10', `${pasta}/package.json`, 'dependência sem uso: @types/node', '@types/node')
   }
 }
 
